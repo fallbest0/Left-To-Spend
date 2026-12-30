@@ -31,13 +31,18 @@ nav button[aria-selected=true]{color:#fff}
 .over #num{color:#ff7a66}
 #cap{margin:4px 0 0;font-size:20px}
 #sub{margin:2px 0 0;color:#98989d;font-size:15px}
-#pile{position:absolute;left:0;right:0;top:0;bottom:122px;z-index:1;pointer-events:none}
-#pile button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:absolute;left:0;top:0;will-change:transform;border-radius:20px}
-#pile button.held{cursor:grabbing;z-index:1}
-#pile img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.pile{position:absolute;left:0;right:0;top:0;bottom:122px;z-index:1;pointer-events:none}
+.pile button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;position:absolute;left:0;top:0;will-change:transform;border-radius:20px}
+.pile button.held{cursor:grabbing;z-index:1}
+.pile img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 #busy{margin:2px 0 0;color:#98989d;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:p 1.1s infinite alternate ease-in-out}
 #bar{height:8px;border-radius:4px;background:#232328;margin-top:12px;overflow:hidden}#bar i{display:block;height:100%;border-radius:4px;background:#7dbcec;transition:width .45s cubic-bezier(.1,.9,.2,1)}
 .field{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:2px solid #3a3a3e}.field:focus-within{border-color:#f7f7f5}.field span:first-child{color:#98989d;flex:none;width:92px}.field input{flex:1;outline:0;font-size:19px}
+#ask{pointer-events:auto;margin-top:14px;background:#1b1b1f;border-radius:22px;padding:14px 16px 16px}
+#ask p{margin:0 0 12px;text-wrap:balance}#ask div{display:flex;gap:8px}
+#ask button{flex:1;min-height:44px;border-radius:22px;background:#2f2f36;font-weight:560}#ask button:active{background:#3a3a42}
+#ask #askYes,#tripGo{background:#f7f7f5;color:#08080a}#ask #askYes:active,#tripGo:active{background:#d9d9d6}
+#tripGo{width:100%;min-height:50px;border-radius:25px;font-weight:560;margin-top:18px}#tripGo:disabled{background:#232328;color:#98989d;cursor:default}
 #empty{position:absolute;left:24px;right:24px;bottom:150px;color:#98989d;text-align:center}
 #plus{position:absolute;z-index:3;left:50%;bottom:34px;margin-left:-35px;width:70px;height:70px;border-radius:50%;background:#f7f7f5;color:#08080a;display:grid;place-items:center}
 #plus:active{background:#d9d9d6}
@@ -85,7 +90,7 @@ nav button[aria-selected=true]{color:#fff}
  <div id="main">
   <div id="status" aria-hidden="true"><span>9:41</span><i></i><svg width="70" height="16" fill="currentColor"><path d="M0 11h3v4H0zM5 8h3v7H5zM10 5h3v10h-3zM15 2h3v13h-3z"/><path d="M24 6a11 11 0 0 1 16 0M27 9.5a6.500 6.500 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><circle cx="32" cy="13" r="1.800"/><rect x="45" y="2.500" width="21" height="11.500" rx="3.500"/><rect x="67.500" y="6" width="1.800" height="4.500" rx=".9"/></svg></div>
   <nav role="tablist" aria-label="Views" id="tabs"></nav>
-  <div id="hero"><div id="num" role="img"></div><p id="cap"></p><p id="sub"></p><div id="bar" hidden><i></i></div><p id="busy" role="status" hidden></p></div>
+  <div id="hero"><div id="num" role="img"></div><p id="cap"></p><p id="sub"></p><div id="bar" hidden><i></i></div><p id="busy" role="status" hidden></p><div id="ask" role="group" aria-labelledby="askText" hidden><p id="askText"></p><div><button id="askYes"></button><button id="askNo">No thanks</button></div></div></div>
   <section id="settings" hidden>
    <h2><label for="limitIn">How much can you spend?</label></h2>
    <div id="limit"><span class="cur"></span><input id="limitIn" inputmode="decimal" autocomplete="off" maxlength="7"></div>
@@ -93,14 +98,16 @@ nav button[aria-selected=true]{color:#fff}
    <p id="equal"></p>
    <h2>Currency</h2><div class="seg" id="curs" role="group" aria-label="Currency"></div>
    <h2 style="margin-top:26px">Week starts on</h2><div class="seg" id="wk" role="group" aria-label="Week starts on"></div>
-   <h2 style="margin-top:26px">Trip you're saving for</h2>
-   <label class="field"><span>Where to</span><input id="tripName" maxlength="24" autocomplete="off" placeholder="Trip"></label>
+   <h2 style="margin-top:26px" id="tripHead"></h2>
+   <p id="tripNote" style="color:#98989d;font-size:15px;margin:0 0 4px">It gets its own tab. Each new day, you’ll be asked if you want to save what was left over.</p>
+   <label class="field"><span>Where to</span><input id="tripName" maxlength="24" autocomplete="off" placeholder="Kyoto, for example"></label>
    <label class="field"><span>Goal</span><span class="cur"></span><input id="tripGoal" inputmode="decimal" maxlength="9" autocomplete="off" style="margin-left:-10px"></label>
-   <button class="link" id="clear" style="margin-top:18px">Clear all purchases</button><br><button class="link" id="clearTrip">Clear trip savings</button>
-   <p id="sample">The purchases and savings you see at first are samples.</p>
+   <button id="tripGo">Start saving</button>
+   <button class="link" id="tripOff" style="margin-top:18px">Remove trip and its savings</button><br><button class="link" id="clear">Clear all purchases</button>
+   <p id="sample">The purchases you see at first are samples.</p>
   </section>
  </div>
- <div id="pile"></div>
+ <div id="pile" class="pile"></div>
  <p id="empty" hidden>Nothing bought yet. Press plus to add something.</p>
  <button id="plus" aria-label="Add a purchase"><svg width="30" height="30" stroke="currentColor" stroke-width="3.600" stroke-linecap="round"><path d="M15 3v24M3 15h24"/></svg></button>
  <form id="sheet" class="off" role="dialog" aria-label="Purchase" autocomplete="off">
@@ -126,8 +133,10 @@ const sample=()=>[['burger','Burger',15,0],['coffee','Coffee',5,0],['tram','Tram
  .map(([art,name,price,d],i)=>({id:'s'+i,art,name,price,at:ago(d)}));
 let S={limit:100,per:'day',cur:'$',mon:true,items:null};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
-const fresh0=!S.items;S.items??=sample();
-if(!S.trip){S.trip={name:'Kyoto',goal:1500};if(fresh0||S.items.some(i=>i.id[0]=='s'))S.items.push(...[['suitcase','First deposit',200,62],['coin','Spare change',35,48],['camera','Sold old camera',120,33],['passport','Birthday money',150,20],['ticket','Skipped takeout',45,11],['coin','Spare change',25,4]].map(([art,name,price,d],i)=>({id:'t'+i,art,name,price,at:ago(d),trip:true})))}
+S.items??=sample();
+/* the trip is off until it is started in Settings; an untouched sample trip from an earlier version goes away */
+S.trip??={name:'',goal:0,on:false};
+if(S.trip.on===undefined){S.trip.on=S.trip.name!='Kyoto'||S.trip.goal!=1500||S.items.some(i=>i.trip&&!/^t\d$/.test(i.id));if(!S.trip.on){S.trip={name:'',goal:0,on:false};S.items=S.items.filter(i=>!i.trip)}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}};
 let tab='day',edit=null,draft={},sampler=null;
 
@@ -137,6 +146,15 @@ const monthDays=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMon
 const days=p=>p=='day'?1:p=='week'?7:monthDays();
 const limitFor=p=>p==S.per?S.limit:Math.floor(S.limit/days(S.per)*days(p)*100+1e-6)/100;
 const within=p=>S.items.filter(i=>p=='trip'?i.trip:!i.trip&&i.at>=start(p));
+const back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return +d};
+/* leftovers: S.asked is the first day not yet asked about. A saved leftover leaves the week and month it came from, so it isn't spent twice */
+S.asked??=back(0);
+function leftover(){
+ const parts={};let sum=0,n=0;if(!S.trip.on)return{sum,n,parts};
+ for(let d=new Date(S.asked);+d<back(0);){const a=+d;d.setDate(d.getDate()+1);const left=Math.round((limitFor('day')-S.items.reduce((t,i)=>!i.trip&&i.at>=a&&i.at<+d?t+i.price:t,0))*100);if(left>0){parts[a]=left;sum+=left;n++}}
+ return{sum:Math.floor(sum/100),n,parts};
+}
+const moved=p=>p=='day'||p=='trip'?0:S.items.reduce((t,i)=>{if(!i.left)return t;let all=0,here=0;for(const[d,c]of Object.entries(i.left)){all+=c;if(+d>=start(p))here+=c}return t+(held.get(i.id)??i.price)*here/all},0);
 const money=n=>S.cur+(n%1?n.toFixed(2):n.toLocaleString('en-US'));
 const whole=c=>money(Math.floor(c/100)); /* cents are cut off, never rounded up */
 const parse=s=>{const n=Math.round(parseFloat(String(s).replace(/,(?=\d{3}\b)/g,'').replace(',','.'))*100)/100;return n>0&&n<1e7?n:0};
@@ -191,7 +209,15 @@ function land(id){if(held.delete(id)){const o=bodies.get(id);if(o)o.b.falling=nu
 Matter.Events.on(engine,'collisionStart',e=>{for(const{bodyA:a,bodyB:b}of e.pairs)for(const[x,y]of[[a.parent,b.parent],[b.parent,a.parent]])if(x.falling&&!y.falling&&y!=walls[1]&&y!=walls[2])land(x.falling)});
 function wake(){for(const o of bodies.values())Matter.Sleeping.set(o.b,false);if(still&&!grab){for(let i=0;i<500;i++)Engine.update(engine,1000/60);paint()}else if(!raf){last=performance.now();raf=requestAnimationFrame(loop)}}
 /* dragging: the item hangs from the finger on a spring, so it swings, pushes the others and can be tossed */
-let grab=null;
+let grab=null,flying=null;
+/* a deleted item leaves the way it came: a small dip, then up past the top */
+function flyOff({b,el,cx,cy}){
+ if(still||!el.animate)return el.remove();
+ const x=b.position.x-cx,y=b.position.y-cy,a=b.angle,at=(dy,r)=>`translate(${x}px,${dy}px) rotate(${r}rad)`;
+ el.inert=true;el.style.pointerEvents='none';el.style.zIndex=2;
+ const go=el.animate([{transform:at(y,a),easing:'ease-out'},{transform:at(y+12,a-.05),offset:.22,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:at(-2*el.offsetHeight-40,a+.5)}],{duration:620,fill:'forwards'});
+ go.onfinish=go.oncancel=()=>el.remove();
+}
 function hold(e){
  if(!grab||e.pointerId!=grab.pid)return;
  const r=$('pile').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
@@ -224,7 +250,8 @@ async function pile(dropId){
  const fresh=nw!=W||nh!=H||!dropId;
  if(fresh){Composite.clear(engine.world,false);for(const o of bodies.values())o.el.remove();bodies.clear();W=nw;H=nh;
   const o={isStatic:true,friction:.8};walls=[Bodies.rectangle(W/2,H+50,W*3,100,o),Bodies.rectangle(-46,H/2-2000,100,H+6000,o),Bodies.rectangle(W+46,H/2-2000,100,H+6000,o)];Composite.add(engine.world,walls)}
- const keep=new Set(list.map(i=>i.id));for(const[id,o]of bodies)if(!keep.has(id)||id==dropId){Composite.remove(engine.world,o.b);o.el.remove();bodies.delete(id)}
+ const keep=new Set(list.map(i=>i.id));for(const[id,o]of bodies)if(!keep.has(id)||id==dropId){Composite.remove(engine.world,o.b);id==flying?flyOff(o):o.el.remove();bodies.delete(id)}
+ flying=null;
  if(grab&&![...bodies.values()].includes(grab.o)){if(grab.c)Composite.remove(engine.world,grab.c);grab=null}
  let n=0;for(const{i,src,s}of ready){
   let o=bodies.get(i.id);
@@ -259,10 +286,10 @@ function reels(a,b,t,e=t){ /* a, b: cents; t: time, e: distance, both 0 to 1 */
 }
 function num(roll){
  if(tab=='settings')return;if(!wid?.[S.cur])widths();
- const trip=tab=='trip',lim=trip?S.trip.goal:limitFor(tab),spent=Math.round(within(tab).reduce((a,i)=>a+(held.get(i.id)??i.price),0)*100),goal=Math.round(lim*100),to=trip?spent:goal-spent,from=shown,me=++rolling;
+ const trip=tab=='trip',lim=trip?S.trip.goal:limitFor(tab),spent=Math.round(within(tab).reduce((a,i)=>a+(held.get(i.id)??i.price),moved(tab))*100),goal=Math.round(lim*100),to=trip?spent:goal-spent,from=shown,me=++rolling;
  const words=()=>{$('phone').classList.toggle('over',neg);$('cap').textContent=trip?'saved for '+tripName():(neg?'over your limit ':'left to spend ')+WHEN[tab]};
  $('sub').hidden=!trip;$('sub').textContent=!goal?'Set a goal in Settings':spent>=goal?`You reached your ${whole(goal)} goal`:`${whole(goal-spent)} to go of ${whole(goal)}`;$('bar').hidden=!trip||!goal;$('bar').firstChild.style.width=goal?Math.min(100,spent/goal*100)+'%':0;$('num').setAttribute('aria-label',whole(Math.abs(to)));
- const w=S.items.filter(i=>i.wait);$('busy').hidden=!w.length;$('busy').textContent=w.length?`Drawing ${w.map(i=>i.name).join(', ')}…`:'';
+ const w=S.items.filter(i=>i.wait===true);$('busy').hidden=!w.length;$('busy').textContent=w.length?`Drawing ${w.map(i=>i.name).join(', ')}…`:'';
  if(!roll||from===null||from==to||still||document.hidden){shown=to;neg=to<0;words();reels(Math.abs(to),Math.abs(to),1);return}
  const legs=from*to<0?[[from,0],[0,to]]:[[from,to]],brake=t=>1-Math.pow(1-t,4);let t0=performance.now();
  const step=()=>{if(me!=rolling)return;const[a,b]=legs[0],end=legs.length<2,t=clamp((performance.now()-t0)/(end?700:180)),e=end?brake(t):t;neg=a<0||b<0;words();reels(Math.abs(a),Math.abs(b),t,e);shown=Math.round(mix(a,b,e));
@@ -276,24 +303,66 @@ function settings(fill=true){
  seg('per',[['day','Every day'],['week','Every week'],['month','Every month']],view,v=>{view=v;settings()});
  seg('curs',['$','€','£','¥'].map(c=>[c,c]),S.cur,v=>{S.cur=v;save();render()});
  seg('wk',[['1','Monday'],['','Sunday']],S.mon?'1':'',v=>{S.mon=!!v;save();settings()});
- $('clear').hidden=!S.items.some(i=>!i.trip);$('clearTrip').hidden=!S.items.some(i=>i.trip);if(fill){$('tripName').value=S.trip.name;$('tripGoal').value=S.trip.goal||''}equal();
+ $('clear').hidden=!S.items.some(i=>!i.trip);$('tripHead').textContent=S.trip.on?'Trip you’re saving for':'Save up for a trip';$('tripNote').hidden=$('tripGo').hidden=S.trip.on;$('tripOff').hidden=!S.trip.on;$('tripGo').disabled=!S.trip.name.trim();if(fill){$('tripName').value=S.trip.name;$('tripGoal').value=S.trip.goal||''}equal();
+}
+function ask(){
+ const l=leftover(),on=l.sum>0&&(tab=='day'||tab=='trip');$('ask').hidden=!on;if(!on)return;
+ $('askText').textContent=`You had ${money(l.sum)} left over ${l.n>1?`from ${l.n} days`:+Object.keys(l.parts)[0]==back(1)?'yesterday':'on '+new Date(+Object.keys(l.parts)[0]).toLocaleDateString('en-US',{weekday:'long'})}. Put it toward ${tripName()}?`;
+ $('askYes').textContent='Save '+money(l.sum);
+}
+$('askYes').onclick=()=>{
+ const l=leftover(),ds=Object.keys(l.parts);if(!l.sum)return render();
+ const i={id:'p'+Date.now(),at:Date.now(),art:'coin',trip:true,price:l.sum,left:l.parts,wait:'soon',name:'Left over, '+(l.n>1?l.n+' days':new Date(+ds[0]).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}))};
+ S.items.push(i);S.asked=back(0);held.set(i.id,0);save();go('trip');
+ setTimeout(()=>{delete i.wait;save();if(!S.items.includes(i))return;render(i.id,true)},450); /* the coin drops once the tab is up */
+};
+$('askNo').onclick=()=>{S.asked=back(0);save();render();$('plus').focus({preventScroll:true})};
+/* switching menus: the old screen slides out as the new one slides in, from the side its tab is on. Between amounts the big number stays and rolls */
+let tidy=[],turnNo=0;
+async function go(to){
+ for(const f of tidy.splice(0))f();
+ const from=tab,me=++turnNo,order=Object.keys(TABS),dir=Math.sign(order.indexOf(to)-order.indexOf(from)),set=$('settings'),hero=$('hero'),plus=$('plus'),P=$('pile');
+ const focus=()=>$('tabs').querySelector('[aria-selected=true]').focus();
+ view=S.per;if(!dir||still||document.hidden){tab=to;render();return focus()}
+ const slow='cubic-bezier(.2,.8,.2,1)',run=(el,k,ms=300)=>{const a=el.animate(k,{duration:ms,easing:slow});tidy.push(()=>a.cancel());return a};
+ const out=from=='settings'?set:to=='settings'?hero:null,box=out&&[out.offsetTop,out.offsetHeight,out.scrollTop];
+ let ghost=null;if(from!='settings'){ghost=P.cloneNode(true);ghost.removeAttribute('id');ghost.inert=true;ghost.setAttribute('aria-hidden','true');P.before(ghost);tidy.push(()=>ghost.remove())}
+ P.style.visibility='hidden';tidy.push(()=>P.style.visibility='');
+ tab=to;const ready=render(undefined,!out);focus();
+ if(out){ /* keep the old screen up while it leaves */
+  const end=()=>{out.style.cssText='';out.inert=false;out.hidden=(out==set)!=(tab=='settings')};
+  out.hidden=false;out.inert=true;out.style.cssText=`position:absolute;left:0;right:0;top:${box[0]}px;height:${box[1]}px`;out.scrollTop=box[2];tidy.push(end);
+  run(out,[{transform:'none',opacity:1},{transform:`translateX(${-dir*100}%)`,opacity:0}]).onfinish=end;
+  run(out==set?hero:set,[{transform:`translateX(${dir*100}%)`,opacity:0},{transform:'none',opacity:1}]);
+  const gone=()=>plus.hidden=tab=='settings';plus.hidden=false;tidy.push(gone);
+  const k=[{transform:'scale(0)'},{transform:'none'}];run(plus,to=='settings'?k.reverse():k,220).onfinish=gone;
+ }else for(const id of['cap','sub','bar','ask'])if(!$(id).hidden)run($(id),[{transform:`translateX(${dir*40}px)`,opacity:0},{transform:'none',opacity:1}]);
+ for(const b of $('tabs').children)if(b.dataset.t==to||b.dataset.t==from)run(b,[{color:b.dataset.t==to?'#98989d':'#fff'},{color:b.dataset.t==to?'#fff':'#98989d'}],200);
+ if(!$('empty').hidden)run($('empty'),[{opacity:0},{opacity:1}]);
+ await ready;if(me!=turnNo)return;
+ P.style.visibility='';
+ if(ghost)run(ghost,[{transform:'none'},{transform:`translateX(${-dir*100}%)`}]).onfinish=()=>ghost.remove();
+ run(P,[{transform:`translateX(${dir*100}%)`},{transform:'none'}]);
 }
 function render(drop,roll){
- $('tabs').innerHTML=Object.entries(TABS).map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${k=='trip'?esc(tripName()):l}</button>`).join('');
- for(const b of $('tabs').children)b.onclick=()=>{tab=b.dataset.t;view=S.per;render();$('tabs').querySelector('[aria-selected=true]').focus()};
+ if(tab=='trip'&&!S.trip.on)tab='day';
+ $('tabs').innerHTML=Object.entries(TABS).filter(([k])=>k!='trip'||S.trip.on).map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${k=='trip'?esc(tripName()):l}</button>`).join('');
+ for(const b of $('tabs').children)b.onclick=()=>go(b.dataset.t);
  for(const c of document.querySelectorAll('.cur'))c.textContent=S.cur;
  const s=tab=='settings';$('settings').hidden=!s;$('hero').hidden=$('plus').hidden=s;
  if(!drop)for(const id of[...held.keys()])if(!S.items.find(i=>i.id==id)?.wait)held.delete(id);
- if(s)settings();num(roll);pile(drop);
+ if(s)settings();ask();num(roll);return pile(drop);
 }
-$('tripName').oninput=()=>{S.trip.name=$('tripName').value;save();$('tabs').querySelector('[data-t=trip]').textContent=tripName()};
+$('tripName').oninput=()=>{S.trip.name=$('tripName').value;save();$('tripGo').disabled=!S.trip.name.trim();const t=$('tabs').querySelector('[data-t=trip]');if(t)t.textContent=tripName()};
+$('tripGo').onclick=()=>{if(!S.trip.name.trim())return;S.trip.on=true;S.asked=S.items.some(i=>!i.trip&&i.at>=back(1)&&i.at<back(0))?back(1):back(0);save();go('trip')};
+$('tripOff').onclick=()=>{const undo=snap(),n=tripName();S.items=S.items.filter(i=>!i.trip);S.trip={name:'',goal:0,on:false};save();render();toast(n+' removed',undo)};
 $('tripGoal').oninput=()=>{S.trip.goal=parse($('tripGoal').value);save()};
 $('limitIn').oninput=()=>{S.limit=parse($('limitIn').value);S.per=view;save();equal()};
 let gone=null,tt;
+const snap=()=>{const{items,trip,asked}=S,t={...trip},l=[...items];return()=>{S.items=l;S.trip=t;S.asked=asked}};
 function toast(t,undo){$('toast').hidden=false;$('toast').firstChild.textContent=t;gone=undo;$('toast').lastChild.hidden=!undo;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
-$('toast').lastChild.onclick=()=>{if(gone)S.items=gone;$('toast').hidden=true;save();render(undefined,true)};
-$('clear').onclick=()=>{const old=S.items;S.items=old.filter(i=>i.trip);save();render();toast('Purchases cleared',old)};
-$('clearTrip').onclick=()=>{const old=S.items;S.items=old.filter(i=>!i.trip);save();render();toast('Trip savings cleared',old)};
+$('toast').lastChild.onclick=()=>{if(typeof gone=='function')gone();else if(gone)S.items=gone;$('toast').hidden=true;save();render(undefined,true)};
+$('clear').onclick=()=>{const undo=snap();S.items=S.items.filter(i=>i.trip);S.asked=back(0);save();render();toast('Purchases cleared',undo)};
 
 /* add and edit */
 let ctl=null,later=[];
@@ -347,11 +416,11 @@ $('sheet').onsubmit=e=>{
  const ok=save();draft={};close();if(!ok)toast('Added, but this browser can’t store it for next time.');
  render(falls&&!i.wait?i.id:'none',true);
 };
-$('del').onclick=()=>{ctl?.abort();const old=S.items,i=old.find(x=>x.id==edit);S.items=old.filter(x=>x!=i);save();close();render('none',true);toast(i.name+' deleted',old)};
+$('del').onclick=()=>{ctl?.abort();const old=S.items,i=old.find(x=>x.id==edit);S.items=old.filter(x=>x!=i);save();soon(()=>{flying=i.id;render('none',true);toast(i.name+' deleted',old)});close()};
 
 for(const i of S.items)delete i.wait;
 let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('pile').clientWidth!=W||$('pile').clientHeight!=H){num();pile()}},150)}).observe($('phone'));
-let day=new Date().toDateString();document.addEventListener('visibilitychange',()=>{const t=new Date().toDateString();if(!document.hidden&&t!=day){day=t;render()}});
+let day=new Date().toDateString();const turn=()=>{const t=new Date().toDateString();if(!document.hidden&&t!=day){day=t;render()}};document.addEventListener('visibilitychange',turn);setInterval(turn,20000);
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({tab,sheet:$('sheet').classList.contains('off')?null:{edit,img:draft.img,art:draft.art,photo:draft.photo,trip:draft.trip,price:good,name:$('what').value}}));
 const boot=d=>{tab=TABS[d?.tab]?d.tab:'day';render();if(d?.sheet)open(d.sheet.edit,d.sheet)};
