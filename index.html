@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Left to spend</title>
-<meta name="claude:search" content="A phone app mock-up for tracking a spending limit. One huge number shows what is left to spend today, this week or this month, above a tumbling pile of pictures of the things bought. Press plus to type a price on a keypad and name the item; its picture falls onto the pile and the number rolls down like an odometer when it lands; set a daily, weekly or monthly limit under Settings, and save up for a trip on its own tab. Black screen, white rounded type. Also: budget tracker, expense log, allowance app.">
+<meta name="claude:search" content="A phone app mock-up for tracking a spending limit. One huge number shows what is left to spend today, this week or this month, above a tumbling pile of pictures of the things bought. Press plus to type a price on a keypad and name the item; its picture falls onto the pile and the number rolls down like an odometer when it lands; set a daily, weekly, monthly or yearly limit under Settings, and save up for a trip on its own tab. Black screen, white rounded type. Also: budget tracker, expense log, allowance app.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,1..1000,0..100&display=swap">
 <style>
@@ -48,11 +48,12 @@ nav button[aria-selected=true]{color:#fff}
 #plus:active{background:#d9d9d6}
 #settings{flex:1;overflow-y:auto;padding:18px 24px 40px}
 #settings h2{font-size:17px;font-weight:500;margin:0 0 10px}
-#limit{display:flex;align-items:center;font-size:76px;font-weight:620;letter-spacing:-.04em;line-height:1.1;border-bottom:2px solid #3a3a3e;margin-bottom:18px}
+#limit{display:flex;align-items:center;min-height:86px;font-size:76px;font-weight:620;letter-spacing:-.04em;line-height:1.1;border-bottom:2px solid #3a3a3e;margin-bottom:18px}
 #limit:focus-within{border-color:#f7f7f5}
 #limit .cur{margin-right:.07em}
 #limit input{width:100%;outline:0;letter-spacing:inherit}
 .seg{display:flex;background:#1b1b1f;border-radius:16px;padding:4px;margin-bottom:12px}
+#per{display:grid;grid-template-columns:1fr 1fr}
 .seg button{flex:1;min-height:44px;border-radius:12px;color:#b4b4b9}
 .seg button[aria-pressed=true]{background:#f7f7f5;color:#08080a;font-weight:560}
 #equal{color:#98989d;font-size:15px;margin:0 0 30px}
@@ -93,7 +94,7 @@ nav button[aria-selected=true]{color:#fff}
   <div id="hero"><div id="num" role="img"></div><p id="cap"></p><p id="sub"></p><div id="bar" hidden><i></i></div><p id="busy" role="status" hidden></p><div id="ask" role="group" aria-labelledby="askText" hidden><p id="askText"></p><div><button id="askYes"></button><button id="askNo">No thanks</button></div></div></div>
   <section id="settings" hidden>
    <h2><label for="limitIn">How much can you spend?</label></h2>
-   <div id="limit"><span class="cur"></span><input id="limitIn" inputmode="decimal" autocomplete="off" maxlength="7"></div>
+   <div id="limit"><span class="cur"></span><input id="limitIn" inputmode="decimal" autocomplete="off" maxlength="9"></div>
    <div class="seg" id="per" role="group" aria-label="Limit period"></div>
    <p id="equal"></p>
    <h2>Currency</h2><div class="seg" id="curs" role="group" aria-label="Currency"></div>
@@ -143,8 +144,9 @@ let tab='day',edit=null,draft={},sampler=null;
 /* money */
 const start=p=>{const d=new Date();d.setHours(0,0,0,0);if(p=='week')d.setDate(d.getDate()-(d.getDay()+(S.mon?6:0))%7);if(p=='month')d.setDate(1);return +d};
 const monthDays=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()};
-const days=p=>p=='day'?1:p=='week'?7:monthDays();
-const limitFor=p=>p==S.per?S.limit:Math.floor(S.limit/days(S.per)*days(p)*100+1e-6)/100;
+const days=p=>p=='day'?1:p=='week'?7:p=='year'?(new Date(new Date().getFullYear()+1,0,1)-new Date(new Date().getFullYear(),0,1))/864e5:monthDays();
+const share=(a,b)=>a=='year'&&b=='month'?1/12:a=='month'&&b=='year'?12:days(b)/days(a); /* a year is 12 equal months */
+const limitFor=p=>p==S.per?S.limit:Math.floor(S.limit*share(S.per,p)*100+1e-6)/100;
 const within=p=>S.items.filter(i=>p=='trip'?i.trip:!i.trip&&i.at>=start(p));
 const back=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n);return +d};
 /* leftovers: S.asked is the first day not yet asked about. A saved leftover leaves the week and month it came from, so it isn't spent twice */
@@ -155,7 +157,7 @@ function leftover(){
  return{sum:Math.floor(sum/100),n,parts};
 }
 const moved=p=>p=='day'||p=='trip'?0:S.items.reduce((t,i)=>{if(!i.left)return t;let all=0,here=0;for(const[d,c]of Object.entries(i.left)){all+=c;if(+d>=start(p))here+=c}return t+(held.get(i.id)??i.price)*here/all},0);
-const money=n=>S.cur+(n%1?n.toFixed(2):n.toLocaleString('en-US'));
+const money=n=>S.cur+n.toLocaleString('en-US',n%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{});
 const whole=c=>money(Math.floor(c/100)); /* cents are cut off, never rounded up */
 const parse=s=>{const n=Math.round(parseFloat(String(s).replace(/,(?=\d{3}\b)/g,'').replace(',','.'))*100)/100;return n>0&&n<1e7?n:0};
 
@@ -273,16 +275,18 @@ async function pile(dropId){
 /* counter: every digit is a reel that rolls to its new place, as on an odometer */
 let shown=null,rolling=0,wid=null,neg=false;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.max(0,Math.min(1,t));
-function widths(){const m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;font-size:100px;height:auto';$('num').append(m);wid={};for(const c of '0123456789,'+S.cur){m.textContent=c;wid[c]=m.getBoundingClientRect().width/100-.045}m.remove();wid.max=Math.max(...[...'0123456789'].map(c=>wid[c]))}
+/* empty space the font leaves before each currency sign, in em, measured from the drawn characters: taken off so the sign lines up with the text on the page */
+const GAP={'$':0.0554,'€':0.0199,'£':0.0384,'¥':0.0170};let gap=0;
+function widths(){const m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;font-size:100px;height:auto';$('num').append(m);wid={};for(const c of '0123456789,'+S.cur){m.textContent=c;wid[c]=m.getBoundingClientRect().width/100-.045}m.remove();gap=(GAP[S.cur]||0)-.005;$('limit').querySelector('.cur').style.marginLeft=-gap+'em';wid.max=Math.max(...[...'0123456789'].map(c=>wid[c]))}
 function reels(a,b,t,e=t){ /* a, b: cents; t: time, e: distance, both 0 to 1 */
- const A=Math.floor(a/100),B=Math.floor(b/100),n=Math.max(String(A).length,String(B).length),out=[];let em=wid[S.cur];
+ const A=Math.floor(a/100),B=Math.floor(b/100),n=Math.max(String(A).length,String(B).length),out=[];let em=wid[S.cur]-gap;
  const seen=(x,y)=>x==y?+x:y?clamp(t/.3):1-clamp((t-.25)/.45);
  const reel=(x,y,see)=>{const d=y-x,go=Math.abs(d)>20?Math.sign(d)*(20+Math.abs(d)%10):d,pos=y-go*(1-e),f=Math.floor(pos),g=k=>((k%10)+10)%10;
   const w=!go?wid[g(y)]:t<.15?mix(wid[g(x)],wid.max,t/.15):t>.35?mix(wid.max,wid[g(y)],1-Math.pow(1-(t-.35)/.65,3)):wid.max;return{c:g(f),d:g(f+1),o:pos-f,w:w*see,see}};
  for(let p=n-1;p>=0;p--){const q=10**p,see=p?seen(A>=q,B>=q):1,o=reel(Math.floor(A/q),Math.floor(B/q),see);out.push(o);em+=o.w;if(p&&p%3==0){out.push({comma:1,w:wid[',']*see,see});em+=wid[',']*see}}
  const N=$('num'),html=o=>o.comma?`<span style="width:${o.w}em;opacity:${o.see}">,</span>`:`<span class="reel" style="width:${o.w}em;opacity:${o.see}"><b style="transform:translate(-50%,${-o.o*100}%)">${o.c}</b>${o.o?`<b style="transform:translate(-50%,${(1-o.o)*100}%)">${o.d}</b>`:''}</span>`;
  N.style.fontSize=Math.min(176,N.clientHeight*1.12,($('hero').clientWidth-48)/em)+'px';
- N.innerHTML=`<span style="width:${wid[S.cur]}em">${esc(S.cur)}</span>${out.map(html).join('')}`;
+ N.innerHTML=`<span style="width:${wid[S.cur]}em;margin-left:${-gap}em">${esc(S.cur)}</span>${out.map(html).join('')}`;
 }
 function num(roll){
  if(tab=='settings')return;if(!wid?.[S.cur])widths();
@@ -296,12 +300,12 @@ function num(roll){
   if(t<1)requestAnimationFrame(step);else{shown=b;legs.shift();if(legs.length){t0=performance.now();requestAnimationFrame(step)}else reels(Math.abs(b),Math.abs(b),1)}};step();
 }
 const seg=(id,opts,on,pick)=>{$(id).innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v==on}">${l}</button>`).join('');for(const b of $(id).children)b.onclick=()=>{const v=b.dataset.v;pick(v);[...$(id).children].find(x=>x.dataset.v==v)?.focus()}};
-function equal(){$('equal').textContent=S.limit?'That works out at '+['day','week','month'].filter(p=>p!=view).map(p=>`${money(limitFor(p))} a ${p}`).join(' or ')+'.':'Enter an amount to set your limit.'}
+function equal(){$('limit').style.fontSize=Math.min(76,475/Math.max(1,$('limitIn').value.length))+'px';$('equal').textContent=S.limit?'That works out at '+['day','week','month','year'].filter(p=>p!=view).map(p=>`${money(limitFor(p))} a ${p}`).join(', ').replace(/, (?!.*, )/,' or ')+'.':'Enter an amount to set your limit.'}
 let view=S.per;
 function settings(fill=true){
  if(fill)$('limitIn').value=limitFor(view)||'';
- seg('per',[['day','Every day'],['week','Every week'],['month','Every month']],view,v=>{view=v;settings()});
- seg('curs',['$','€','£','¥'].map(c=>[c,c]),S.cur,v=>{S.cur=v;save();render()});
+ seg('per',[['day','Every day'],['week','Every week'],['month','Every month'],['year','Every year']],view,v=>{view=v;settings()});
+ seg('curs',['$','€','£','¥'].map(c=>[c,c]),S.cur,v=>{S.cur=v;wid=null;save();render();if(!wid)widths()});
  seg('wk',[['1','Monday'],['','Sunday']],S.mon?'1':'',v=>{S.mon=!!v;save();settings()});
  $('clear').hidden=!S.items.some(i=>!i.trip);$('tripHead').textContent=S.trip.on?'Trip you’re saving for':'Save up for a trip';$('tripNote').hidden=$('tripGo').hidden=S.trip.on;$('tripOff').hidden=!S.trip.on;$('tripGo').disabled=!S.trip.name.trim();if(fill){$('tripName').value=S.trip.name;$('tripGoal').value=S.trip.goal||''}equal();
 }
